@@ -1,0 +1,190 @@
+/* Estilos de layout de la app (ver DESIGN.md). Solo tokens de tokens.css. */
+
+/* ---------- Layout a pantalla completa ---------- */
+.app {
+  display: grid;
+  grid-template-rows: var(--spacing-cabecera) minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--color-fondo);
+}
+
+/* En móvil se reserva el hueco de las pestañas inferiores */
+.app-cuerpo {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  padding-bottom: calc(var(--spacing-pestanas) + env(safe-area-inset-bottom));
+}
+
+.app-visor {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  background-color: var(--color-escena);
+}
+
+/* Contenedor de la escena 3D: MapScene rellena el 100 % de este elemento */
+.app-escena {
+  position: absolute;
+  inset: 0;
+}
+
+.visor-cargando {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-texto-tenue);
+  font-family: var(--font-mono);
+  font-size: var(--text-etiqueta);
+  line-height: var(--text-etiqueta--line-height);
+  letter-spacing: var(--text-etiqueta--letter-spacing);
+}
+
+/* ---------- Paneles laterales: hoja inferior en móvil, columna en escritorio ---------- */
+.panel {
+  display: none;
+  flex-direction: column;
+  min-height: 0;
+  background-color: var(--color-superficie);
+}
+
+.panel[data-abierto='true'] {
+  display: flex;
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(var(--spacing-pestanas) + env(safe-area-inset-bottom));
+  z-index: 30;
+  max-height: var(--spacing-hoja);
+  border-top: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: var(--shadow-hoja);
+  animation: var(--animate-subir);
+}
+
+@media (min-width: 1024px) {
+  .app-cuerpo {
+    padding-bottom: 0;
+  }
+
+  .panel,
+  .panel[data-abierto='true'] {
+    display: flex;
+    position: static;
+    max-height: none;
+    border-top: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+    flex-shrink: 0;
+  }
+
+  .panel-filtros {
+    width: var(--spacing-barra);
+    border-right: 1px solid var(--color-borde);
+  }
+
+  .panel-guia {
+    width: var(--spacing-guia);
+    border-left: 1px solid var(--color-borde);
+  }
+}
+
+/* Cabecera con pestañas desplazables sin barra visible */
+.sin-barra {
+  scrollbar-width: none;
+}
+.sin-barra::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- Botones y filas (componentes reutilizables) ---------- */
+@layer components {
+  .btn {
+    @apply inline-flex h-11 items-center justify-center gap-1.5 rounded-sm px-3 text-dato font-semibold whitespace-nowrap transition-colors duration-120 ease-salida disabled:cursor-not-allowed disabled:opacity-40 lg:h-8;
+  }
+  .btn-pri {
+    @apply bg-acento text-sobre-acento enabled:hover:bg-acento-vivo enabled:active:translate-y-px enabled:active:bg-acento-hondo;
+  }
+  .btn-sec {
+    @apply border border-borde-control bg-transparent text-texto enabled:hover:border-texto-suave enabled:hover:bg-superficie-activa enabled:active:bg-superficie-alta;
+  }
+  .btn-fantasma {
+    @apply text-texto-suave enabled:hover:bg-superficie-alta enabled:hover:text-texto enabled:active:bg-superficie-activa;
+  }
+  .btn-peligro {
+    @apply border border-borde-control bg-transparent text-peligro enabled:hover:border-peligro enabled:active:bg-superficie-alta;
+  }
+  .btn-icono {
+    @apply size-11 shrink-0 px-0 lg:size-8;
+  }
+
+  /* Fila de lista densa: 44 px en móvil, 32 px en escritorio */
+  .fila {
+    @apply flex min-h-11 w-full items-center gap-2 rounded-sm border border-transparent px-2 text-left text-dato transition-colors duration-180 ease-salida enabled:hover:bg-superficie-alta enabled:active:bg-superficie-activa lg:min-h-8;
+  }
+
+  /* Campo de texto */
+  .campo {
+    @apply h-11 w-full rounded-sm border border-borde-control bg-hundido px-3 text-dato text-texto transition-colors duration-120 ease-salida hover:border-texto-suave focus:border-acento lg:h-9;
+  }
+}
+
+/* Latido del anillo del marcador seleccionado (lo anula prefers-reduced-motion en tokens.css) */
+[data-latido] { animation: latido 1.6s ease-in-out infinite; }
+@keyframes latido { 0%, 100% { scale: 1; } 50% { scale: 1.15; } }
+
+/* Ventana flotante de loadouts: sin fondo modal, el mapa sigue visible y usable */
+.ventana-loadouts {
+  position: fixed;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-flotante);
+  /* móvil: ancho completo, encima de las pestañas inferiores */
+  inset: auto 8px calc(var(--spacing-pestanas) + 8px) 8px;
+  height: min(62dvh, 560px);
+}
+.ventana-loadouts.is-min { height: auto; }
+@media (min-width: 1024px) {
+  .ventana-loadouts {
+    /* escritorio: sobre la columna de guías, por defecto; se arrastra y redimensiona */
+    inset: calc(var(--spacing-cabecera) + 12px) 12px auto auto;
+    width: max(var(--spacing-guia), 420px);
+    height: 70dvh;
+    min-width: 320px;
+    min-height: 240px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    resize: both;
+  }
+  .ventana-loadouts.is-min { resize: none; min-height: 0; }
+  .ventana-barra { cursor: grab; }
+  .ventana-barra:active { cursor: grabbing; }
+}
+.ventana-barra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border-bottom: 1px solid var(--color-borde);
+  background: var(--color-hundido);
+  touch-action: none;
+  user-select: none;
+}
+.ventana-loadouts.is-min .ventana-barra { border-bottom: 0; }
+.ventana-cuerpo { flex: 1; min-height: 0; }
+.ventana-cuerpo[hidden] { display: none; }
+.ventana-pie {
+  padding: 6px 12px;
+  border-top: 1px solid var(--color-borde);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-texto-tenue);
+}
